@@ -6,6 +6,7 @@ from datetime import datetime
 from app.core.database import get_db
 from app.core.security import verify_token
 from app.models.models import Ticket, TicketMessage, User, TicketStatus, UserRole
+from app.services.chatbot_service import ChatbotService
 
 router = APIRouter()
 
@@ -15,6 +16,10 @@ class TicketCreate(BaseModel):
 
 class TicketMessageCreate(BaseModel):
     message: str
+
+
+class TicketStatusUpdate(BaseModel):
+    status: str
 
 class TicketResponse(BaseModel):
     id: int
@@ -180,3 +185,62 @@ async def add_ticket_message(
         user_name=user.full_name,
         created_at=db_message.created_at
     )
+
+
+@router.patch("/{ticket_id}/status", response_model=TicketResponse)
+async def update_ticket_status(
+    ticket_id: int,
+    payload: TicketStatusUpdate,
+    user_id: int = Depends(verify_token),
+    db: Session = Depends(get_db),
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user or user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+
+    try:
+        new_status = TicketStatus(payload.status)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid ticket status")
+
+    ticket.status = new_status
+    if not ticket.assigned_admin_id:
+        ticket.assigned_admin_id = user.id
+    db.commit()
+    db.refresh(ticket)
+
+    ticket_user = db.query(User).filter(User.id == ticket.user_id).first()
+    return TicketResponse(
+        id=ticket.id,
+        title=ticket.title,
+        description=ticket.description,
+        status=ticket.status.value,
+        user_id=ticket.user_id,
+        user_name=ticket_user.full_name if ticket_user else "Unknown",
+        assigned_admin_id=ticket.assigned_admin_id,
+        created_at=ticket.created_at,
+        updated_at=ticket.updated_at,
+    )
+
+
+@router.post("/{ticket_id}/suggest-reply")
+async def suggest_ticket_reply(
+    ticket_id: int,
+    user_id: int = Depends(verify_token),
+    db: Session = Depends(get_db),
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user or user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+
+    bot = ChatbotService()
+    reply, _ = await bot.get_response(f"{ticket.title}: {ticket.description}")
+    return {"draft": reply}

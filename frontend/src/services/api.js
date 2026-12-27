@@ -40,6 +40,8 @@ export const ticketsAPI = {
   getTicket: (id) => api.get(`/api/tickets/${id}`),
   createTicket: (ticket) => api.post('/api/tickets/', ticket),
   addMessage: (ticketId, message) => api.post(`/api/tickets/${ticketId}/messages`, { message }),
+  updateStatus: (ticketId, status) => api.patch(`/api/tickets/${ticketId}/status`, { status }),
+  suggestReply: (ticketId) => api.post(`/api/tickets/${ticketId}/suggest-reply`),
 };
 
 export default api;
