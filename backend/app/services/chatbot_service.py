@@ -7,7 +7,8 @@ load_dotenv()
 
 class ChatbotService:
     def __init__(self):
-        self.client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+        api_key = os.getenv("OPENAI_API_KEY")
+        self.client = openai.OpenAI(api_key=api_key) if api_key else None
         self.faq_keywords = {
             "password": "To reset your password, click 'Forgot Password' on the login page and follow the instructions sent to your email.",
             "account": "For account-related issues, please check your profile settings or contact support.",
