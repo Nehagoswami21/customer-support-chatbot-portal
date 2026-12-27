@@ -20,6 +20,11 @@ class UserResponse(BaseModel):
     role: str
     is_active: bool
 
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+    new_password: str
+
 class Token(BaseModel):
     access_token: str
     token_type: str
@@ -76,6 +81,19 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
             is_active=user.is_active
         )
     )
+
+@router.post("/reset-password")
+async def reset_password(payload: PasswordResetRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == payload.email).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No account found with that email",
+        )
+    user.hashed_password = get_password_hash(payload.new_password)
+    db.commit()
+    return {"message": "Password reset successfully"}
+
 
 @router.get("/me", response_model=UserResponse)
 async def get_current_user(user_id: int = Depends(verify_token), db: Session = Depends(get_db)):
