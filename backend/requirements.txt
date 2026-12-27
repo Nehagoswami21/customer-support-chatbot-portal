@@ -11,3 +11,4 @@ websockets==12.0
 python-dotenv==1.0.0
 
 email-validator
+pydantic==2.5.3
