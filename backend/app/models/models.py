@@ -25,7 +25,7 @@ class User(Base):
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     
-    tickets = relationship("Ticket", back_populates="user")
+    tickets = relationship("Ticket", back_populates="user", foreign_keys="[Ticket.user_id]")
     chat_messages = relationship("ChatMessage", back_populates="user")
 
 class Ticket(Base):
