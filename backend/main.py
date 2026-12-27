@@ -5,6 +5,7 @@ from app.routers import auth, tickets, chat
 from app.services.websocket_manager import ConnectionManager
 from app.models.models import User, UserRole
 from app.core.security import get_password_hash
+import os
 import json
 
 # Create tables and initialize database
@@ -34,9 +35,14 @@ finally:
 app = FastAPI(title="Customer Support Chatbot API", version="1.0.0")
 
 # CORS middleware
+default_origins = [
+    "http://localhost:3000",
+    "https://customer-support-chatbot-portal.vercel.app",
+]
+extra_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=list(dict.fromkeys(default_origins + extra_origins)),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
