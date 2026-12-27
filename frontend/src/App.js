@@ -11,7 +11,13 @@ import Navbar from './components/Navbar';
 function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth();
   
-  if (loading) return <div>Loading...</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#090d16] flex items-center justify-center text-sm text-slate-300">
+        Loading portal...
+      </div>
+    );
+  }
   if (!user) return <Navigate to="/login" />;
   if (adminOnly && user.role !== 'admin') return <Navigate to="/chat" />;
   
@@ -22,7 +28,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
-        <div className="min-h-screen bg-gray-50">
+        <div className="min-h-screen bg-[#090d16]">
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
