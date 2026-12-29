@@ -91,6 +91,11 @@ async def websocket_endpoint(websocket: WebSocket, user_id: int):
     except WebSocketDisconnect:
         manager.disconnect(user_id)
 
+@app.get("/health")
+async def health():
+    return {"status": "ok", "service": "customer-support-portal"}
+
+
 @app.get("/")
 async def root():
     return {"message": "Customer Support Chatbot API"}
